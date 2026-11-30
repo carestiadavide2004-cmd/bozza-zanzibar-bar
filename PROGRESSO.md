@@ -7,4 +7,4 @@
 - [x] 2. Dati vuoti nel footer e in privacy.html: controllati online a 390/768/1440, niente da nascondere
 - [x] 3. Privacy: ordine del pranzo, Firebase, data 30 novembre 2026
 - [x] Controlli Playwright con risposte finte + lettura vera (390/768/1440, nessun errore, nessuno scorrimento laterale)
-- [ ] Push e verifica online
+- [x] Push e verifica online (30/11/2026): file nuovi serviti, lettura vera → riserva, nessuna richiesta esterna né cookie al caricamento
