@@ -235,21 +235,26 @@
     <div class="wrap pranzo__alto">
       <header class="testa-momento">
         <h2 class="titolo" data-h="testi.pranzo.titolo" data-righe>Un piatto caldo, <em>a due passi</em> dal treno</h2>
-        <p class="testo-lead" data-t="testi.pranzo.testo" data-rivela>Per chi lavora in zona e per chi passa dalla stazione: primi e secondi del giorno, serviti senza perdere tempo. Prenota il tavolo con un messaggio.</p>
+        <p class="testo-lead" data-t="testi.pranzo.testo" data-rivela>Per chi lavora in zona e per chi passa dalla stazione: primi, secondi e contorni, serviti senza perdere tempo. Scegli cosa vuoi e mandaci l'ordine su WhatsApp.</p>
         <p class="pranzo__azione" data-rivela><a class="btn btn--rosso" href="https://wa.me/393922850875" data-link="wa-pranzo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 19.8l1.1-3.9A8.3 8.3 0 1 1 8.4 19l-4.2.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.2 8.4c.2-.5.5-.5.8-.5h.5c.2 0 .4 0 .5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c-.1.1-.2.3 0 .5a6 6 0 0 0 2.6 2.2c.2.1.4.1.5-.1l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .7-.4 1.4-1 1.7-.7.3-1.6.4-3.3-.4a8.5 8.5 0 0 1-3.6-3.6c-.6-1.2-.6-2.3.1-3.4Z" fill="currentColor"/></svg><span data-t="testi.pranzo.bottone">Prenota il pranzo su WhatsApp</span></a></p>
       </header>
-      <p class="pranzo__nota" data-t="testi.pranzo.nota" data-rivela>Il menù del pranzo cambia ogni giorno: questi sono i piatti che prepariamo più spesso. La disponibilità varia in base al giorno: chiedi al banco o scrivici su WhatsApp.</p>
+      <p class="pranzo__nota" data-t="testi.pranzo.nota" data-pranzo-nota data-rivela>Il menù del pranzo cambia ogni giorno: questi sono i piatti che prepariamo più spesso. La disponibilità varia in base al giorno: chiedi al banco o scrivici su WhatsApp.</p>
     </div>
     <div class="wrap pranzo__piatti">
-      <div class="piatti__col">
+      <div class="pranzo__extra" data-pranzo-extra hidden></div>
+      <div class="piatti__col" data-gruppo="primi">
         <h3 class="piatti__t" data-t="testi.pranzo.primi">Primi</h3>
         <ul class="piatti" data-render="primi"></ul>
       </div>
-      <div class="piatti__col">
+      <div class="piatti__col" data-gruppo="secondi">
         <h3 class="piatti__t" data-t="testi.pranzo.secondi">Secondi</h3>
         <ul class="piatti" data-render="secondi"></ul>
       </div>
-      <p class="piatti__nota" data-t="testi.pranzo.fotoNota">Foto indicative</p>
+      <div class="piatti__col" data-gruppo="contorni" hidden>
+        <h3 class="piatti__t" data-t="testi.pranzo.contorni">Contorni</h3>
+        <ul class="piatti" data-render="contorni"></ul>
+      </div>
+      <p class="piatti__nota" data-t="testi.pranzo.fotoNota" data-foto-nota>Foto indicative</p>
     </div>
   </section>
 

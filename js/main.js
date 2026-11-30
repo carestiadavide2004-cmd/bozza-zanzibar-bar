@@ -37,6 +37,9 @@
     dx: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2.5 11 8l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
     x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
     play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8 4.5 2.8Z" fill="currentColor"/></svg>',
+    meno: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+    piu: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+    piatto: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 15c-9 0-15 5.2-15 13s6 12 15 12 15-4.2 15-12-6-13-15-13Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M24 15c-3.6 0-6 5.6-6 12.5S20.4 40 24 40s6-5.6 6-12.5S27.6 15 24 15Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M24 15c0-3 1-5.6 3.4-7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
     reel: '<svg class="reel__icona" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 8.5h17M8.5 3.5l2.6 5M14 3.5l2.6 5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.3 11.6v5.2l4.3-2.6-4.3-2.6Z" fill="currentColor"/></svg>',
   };
 
@@ -170,13 +173,7 @@
     if ((el = r('colazione'))) el.innerHTML = (S.foto?.colazione || []).map(f => `
       <li class="mosaico__i"><figure><div class="mosaico__foto">${img(f, { sizes: '(min-width: 900px) 23vw, 46vw', pref: 640 })}</div><figcaption>${esc(f[4] || '')}</figcaption></figure></li>`).join('');
 
-    // pausa pranzo: primi e secondi, ognuno con la sua foto quadrata (senza foto: un'icona)
-    const piatto = ([nome, foto, alt]) => `
-      <li class="piatti__i"><span class="piatti__foto${foto ? '' : ' piatti__foto--vuota'}">${foto
-        ? img([foto, 1280, 1280, alt], { sizes: '(min-width: 1024px) 112px, 88px', pref: 640 })
-        : '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 15c-9 0-15 5.2-15 13s6 12 15 12 15-4.2 15-12-6-13-15-13Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M24 15c-3.6 0-6 5.6-6 12.5S20.4 40 24 40s6-5.6 6-12.5S27.6 15 24 15Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M24 15c0-3 1-5.6 3.4-7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>'}</span>
-      <span class="piatti__nome">${esc(nome)}</span></li>`;
-    ['primi', 'secondi'].forEach(k => { if ((el = r(k))) el.innerHTML = (S.pranzo?.[k] || []).map(piatto).join(''); });
+    // pausa pranzo: la disegna la sezione 11 (piatti di riserva da config.js o piatti del pannello)
 
     if ((el = r('titolo-aperitivo'))) {
       const righe = [].concat(T.aperitivo?.titolo || []);
@@ -498,7 +495,7 @@
       else if (e.key === 'ArrowLeft') mostraFoto(LB.i - 1);
       else if (e.key === 'ArrowRight') mostraFoto(LB.i + 1);
       else if (e.key === 'Tab') {
-        const f = $$('button', el), i = f.indexOf(D.activeElement);
+        const f = $$('button:not([hidden])', el), i = f.indexOf(D.activeElement);
         e.preventDefault();
         f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
       }
@@ -518,6 +515,24 @@
     LB.i = (i + n) % n;
     const f = LB.foto[LB.i];
     LB.img.classList.add('is-cambio');
+    LB.conta.textContent = `${LB.i + 1} / ${n}`;
+    if (!Array.isArray(f)) { // foto del pranzo: { dida, carica() → indirizzo }, scaricata solo ora
+      LB.dida.textContent = f.dida;
+      f.carica().then(u => {
+        if (!u || LB.foto[LB.i] !== f) return;
+        const nuova = new Image();
+        nuova.src = u;
+        const metti = () => {
+          if (LB.foto[LB.i] !== f) return;
+          LB.img.removeAttribute('srcset'); LB.img.removeAttribute('sizes');
+          LB.img.src = u; LB.img.alt = f.dida;
+          LB.img.width = nuova.naturalWidth || 900; LB.img.height = nuova.naturalHeight || 900;
+          requestAnimationFrame(() => LB.img.classList.remove('is-cambio'));
+        };
+        if (nuova.decode) nuova.decode().then(metti, metti); else nuova.onload = metti;
+      });
+      return;
+    }
     const nuova = new Image();
     nuova.sizes = '100vw'; nuova.srcset = srcset(f); nuova.src = src(f, 1920);
     const metti = () => {
@@ -526,15 +541,16 @@
       requestAnimationFrame(() => LB.img.classList.remove('is-cambio'));
     };
     if (nuova.decode) nuova.decode().then(metti, metti); else nuova.onload = metti;
-    LB.conta.textContent = `${LB.i + 1} / ${n}`;
     LB.dida.textContent = f[3];
-    [LB.i + 1, LB.i - 1].forEach(k => { const p = LB.foto[(k + n) % n]; const im = new Image(); im.sizes = '100vw'; im.srcset = srcset(p); });
+    [LB.i + 1, LB.i - 1].forEach(k => { const p = LB.foto[(k + n) % n]; if (!Array.isArray(p)) return; const im = new Image(); im.sizes = '100vw'; im.srcset = srcset(p); });
   }
   function apriLightbox(foto, i, ritorno) {
     if (!LB.el) creaLightbox();
     Object.assign(LB, { foto, ritorno });
     lbAperta = true;
     H.classList.add('blocca');
+    $$('.lb__nav', LB.el).forEach(b => { b.hidden = foto.length < 2; });
+    LB.conta.hidden = foto.length < 2;
     LB.el.hidden = false;
     mostraFoto(i);
     requestAnimationFrame(() => LB.el.classList.add('is-aperto'));
@@ -670,8 +686,15 @@
         .to(dida, { opacity: 1, duration: 0.8, stagger: 0.14, ease: 'power2.out' }, 0.6), 'top 84%');
     }
 
-    // piatti, reel e recensioni: salgono uno dopo l'altro
-    [['.piatti__i', '.piatti'], ['.reel__i', '.reel'], ['.rec__lista > li', '.rec__lista']].forEach(([voci, box]) => {
+    // piatti del pranzo: salgono uno dopo l'altro (anche quelli che arrivano dopo dal pannello)
+    const pp = $('.pranzo__piatti');
+    if (pp) {
+      gsap.set($$('.pr-anima', pp), { opacity: 0, y: 40 });
+      una(pp, () => { PR.visti = true; gsap.to($$('.pr-anima', pp), { opacity: 1, y: 0, duration: 1, stagger: 0.07, ease: 'power3.out', clearProps: 'transform' }); }, 'top 88%');
+    }
+
+    // reel e recensioni: salgono uno dopo l'altro
+    [['.reel__i', '.reel'], ['.rec__lista > li', '.rec__lista']].forEach(([voci, box]) => {
       const v = $$(voci), b = $(box);
       if (!v.length || !b) return;
       gsap.set(v, { opacity: 0, y: 40 });
@@ -680,10 +703,470 @@
   }
 
   /* =====================================================================
+     11. PAUSA PRANZO
+     Piatti di riserva da config.js; quando la sezione sta per comparire
+     legge (solo lettura, senza login, senza cookie) i piatti disponibili e
+     le impostazioni dal pannello del menù (Firestore, API REST).
+     Ordini online: quantità, offerta, barra dell'ordine, riepilogo e
+     messaggio WhatsApp. Il sito non salva niente.
+     ===================================================================== */
+  const TP = T.pranzo || {};
+  const tp = (k, d) => (TP[k] != null && TP[k] !== '' ? TP[k] : d);
+  const PO = S.pranzoOnline || {};
+  const FS_DOC = `projects/${PO.progetto || 'zanzibar-torredepasseri'}/databases/(default)/documents`;
+  const FS = `https://firestore.googleapis.com/v1/${FS_DOC}`;
+  const GRUPPI = [['primi', 'primo'], ['secondi', 'secondo'], ['contorni', 'contorno']];
+  const HHMM = /^([01]?\d|2[0-3]):[0-5]\d$/;
+  const euro = n => `€ ${(Math.round(n * 100) / 100).toFixed(2).replace('.', ',')}`;
+  const numero = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
+  const hhmm = t => `${due(Math.floor(t / 60))}:${due(t % 60)}`;
+
+  // stato della sezione
+  const PR = {
+    fonte: 'config', gruppi: { primi: [], secondi: [], contorni: [] }, imp: null, stato: 'no',
+    carrello: new Map(), lb: [], visti: false, foto: new Map(),
+  };
+
+  /* ---------- Firestore (valori "incartati" → valori normali) ---------- */
+  function plain(v) {
+    if (!v) return undefined;
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('doubleValue' in v) return v.doubleValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('nullValue' in v) return null;
+    if ('timestampValue' in v) return new Date(v.timestampValue);
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(plain);
+    if ('mapValue' in v) return campi(v.mapValue.fields);
+    return undefined;
+  }
+  function campi(f) { const o = {}; for (const k in f || {}) o[k] = plain(f[k]); return o; }
+  async function chiedi(azione, corpo, segnale) {
+    const r = await fetch(FS + azione, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo),
+      credentials: 'omit', referrerPolicy: 'no-referrer', signal: segnale,
+    });
+    if (!r.ok) throw new Error(`Firestore ${r.status}`);
+    return r.json();
+  }
+  // batchGet: un documento che non esiste torna come "missing" (nessun errore 404 in console)
+  const documenti = (nomi, segnale) => chiedi(':batchGet', { documents: nomi.map(n => `${FS_DOC}/${n}`) }, segnale)
+    .then(righe => righe.filter(r => r.found).map(r => ({ id: r.found.name.split('/').pop(), ...campi(r.found.fields) })));
+  const datoFoto = d => (typeof d === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(d) ? d : null);
+
+  async function leggiPannello() {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), +PO.attesa || 6000);
+    try {
+      const [righe, imp] = await Promise.all([
+        chiedi(':runQuery', { structuredQuery: {
+          from: [{ collectionId: 'lunchDishes' }],
+          where: { fieldFilter: { field: { fieldPath: 'available' }, op: 'EQUAL', value: { booleanValue: true } } },
+        } }, ctrl.signal),
+        documenti(['lunchSettings/main'], ctrl.signal),
+      ]);
+      const piatti = righe.filter(r => r.document).map(r => ({ id: r.document.name.split('/').pop(), ...campi(r.document.fields) }))
+        .filter(p => p.available === true && typeof p.name === 'string' && p.name.trim() && GRUPPI.some(g => g[1] === p.group))
+        .map(p => ({
+          id: p.id, nome: p.name.trim(), gruppo: p.group, prezzo: numero(p.price),
+          ordine: Number.isFinite(p.order) ? p.order : 9999, pannello: p.hasPhoto === true,
+          sito: /^[a-z0-9-]+$/.test(p.siteImage || '') ? p.siteImage : '',
+        }));
+      if (!piatti.length) return null; // nessun piatto disponibile: resta la riserva
+      // foto piccole del pannello: una sola richiesta per tutte
+      const conFoto = piatti.filter(p => p.pannello);
+      if (conFoto.length) {
+        try {
+          const m = new Map((await documenti(conFoto.map(p => `lunchThumbs/${p.id}`), ctrl.signal)).map(d => [d.id, datoFoto(d.data)]));
+          conFoto.forEach(p => { p.mini = m.get(p.id) || null; });
+        } catch (e) { /* senza foto piccole: foto del sito o icona */ }
+      }
+      const s = imp[0] || {};
+      const ordina = (a, b) => (a.ordine - b.ordine) || a.nome.localeCompare(b.nome, 'it');
+      const gruppi = {};
+      GRUPPI.forEach(([k, g]) => { gruppi[k] = piatti.filter(p => p.gruppo === g).sort(ordina); });
+      return {
+        gruppi,
+        imp: {
+          offerActive: s.offerActive === true,
+          offerPrice: numero(s.offerPrice),
+          ordersActive: s.ordersActive === true,
+          ordersFrom: typeof s.ordersFrom === 'string' ? s.ordersFrom.trim() : '',
+          ordersTo: typeof s.ordersTo === 'string' ? s.ordersTo.trim() : '',
+          ordersDays: Array.isArray(s.ordersDays) ? s.ordersDays.filter(d => Number.isInteger(d) && d >= 0 && d <= 6) : [0, 1, 2, 3, 4, 5, 6],
+        },
+      };
+    } finally { clearTimeout(timer); }
+  }
+
+  /* ---------- Orari degli ordini (ora italiana) ---------- */
+  function orariOrdine() {
+    const i = PR.imp;
+    if (!i) return [];
+    const { g, min } = oraRoma();
+    if (!i.ordersDays.includes(g)) return [];
+    const da = minuti(i.ordersFrom), a = minuti(i.ordersTo);
+    if (!(a >= da)) return [];
+    const adesso = min + new Date().getSeconds() / 60;
+    // primo quarto d'ora almeno 30 minuti dopo adesso, mai prima di ordersFrom
+    let t = Math.ceil(Math.max(da, adesso + (+PO.anticipoMinuti || 30)) / 15) * 15;
+    const out = [];
+    for (; t <= a; t += 15) out.push(hhmm(t));
+    return out;
+  }
+  function statoOrdini() {
+    const i = PR.imp;
+    if (PR.fonte !== 'pannello' || !i || !i.ordersActive || !HHMM.test(i.ordersFrom) || !HHMM.test(i.ordersTo) || !i.ordersDays.length) return 'no';
+    return orariOrdine().length ? 'aperti' : 'chiusi';
+  }
+  const offertaVisibile = () => PR.fonte === 'pannello' && PR.imp?.offerActive && PR.imp.offerPrice != null;
+
+  /* ---------- Carrello ---------- */
+  const voci = () => [...PR.carrello.entries()].filter(([, v]) => v.qta > 0);
+  const quantiPiatti = () => voci().reduce((n, [, v]) => n + v.qta * v.piatti, 0);
+  const totale = () => { const v = voci(); return v.length && v.every(([, x]) => x.prezzo != null) ? v.reduce((t, [, x]) => t + x.prezzo * x.qta, 0) : null; };
+  const trovaPiatto = id => GRUPPI.map(([k]) => PR.gruppi[k]).flat().find(p => p.id === id);
+  function cambia(k, d) {
+    let v = PR.carrello.get(k);
+    if (!v && k.startsWith('p:')) {
+      const p = trovaPiatto(k.slice(2));
+      if (!p) return;
+      v = { nome: p.nome, prezzo: p.prezzo, qta: 0, piatti: 1 };
+      PR.carrello.set(k, v);
+    }
+    if (!v) return;
+    v.qta = Math.max(0, Math.min(20, v.qta + d));
+    if (!v.qta) PR.carrello.delete(k);
+    aggiornaCarrello();
+  }
+  const testoPiatti = n => (n === 1 ? '1 piatto' : `${n} piatti`);
+
+  /* ---------- Disegno della sezione ---------- */
+  const qta = (k, nome, n) => `<span class="qta" role="group" aria-label="Quantità: ${esc(nome)}">
+      <button class="qta__b" type="button" data-k="${esc(k)}" data-d="-1" aria-label="Togli uno: ${esc(nome)}"${n ? '' : ' disabled'}>${ICONA.meno}</button>
+      <span class="qta__n" data-n="${esc(k)}" aria-live="polite">${n}</span>
+      <button class="qta__b qta__b--piu" type="button" data-k="${esc(k)}" data-d="1" aria-label="Aggiungi uno: ${esc(nome)}">${ICONA.piu}</button></span>`;
+
+  function rigaPiatto(p, ordina) {
+    const k = `p:${p.id}`, n = PR.carrello.get(k)?.qta || 0;
+    let foto = `<span class="piatti__foto piatti__foto--vuota">${ICONA.piatto}</span>`;
+    if (p.mini || p.sito) {
+      const im = p.mini
+        ? `<img src="${esc(p.mini)}" width="240" height="240" alt="" loading="lazy" decoding="async" draggable="false">`
+        : img([p.sito, 1280, 1280, ''], { sizes: '(min-width: 1024px) 104px, 88px', pref: 640 });
+      PR.lb.push(p);
+      foto = `<button class="piatti__foto" type="button" data-pr-lb="${PR.lb.length - 1}" aria-label="Apri la foto: ${esc(p.alt || p.nome)}">${im}</button>`;
+    }
+    return `<li class="piatti__i pr-anima${ordina ? ' piatti__i--ordina' : ''}${n ? ' is-scelto' : ''}" data-riga="${esc(k)}">${foto}
+      <span class="piatti__nome">${esc(p.nome)}</span>${p.prezzo != null ? `<span class="piatti__prezzo">${euro(p.prezzo)}</span>` : ''}${ordina ? qta(k, p.nome, n) : ''}</li>`;
+  }
+
+  function disegnaPranzo() {
+    const sez = $('#pranzo');
+    if (!sez) return;
+    PR.stato = statoOrdini();
+    PR.lb = [];
+    const ordina = PR.stato === 'aperti';
+    GRUPPI.forEach(([k]) => {
+      const ul = $(`[data-render="${k}"]`, sez), col = $(`[data-gruppo="${k}"]`, sez);
+      const lista = PR.gruppi[k] || [];
+      if (ul) ul.innerHTML = lista.map(p => rigaPiatto(p, ordina)).join('');
+      if (col) col.hidden = !lista.length;
+    });
+    // nota "Foto indicative" solo se si vedono foto del sito
+    const nf = $('[data-foto-nota]', sez);
+    if (nf) nf.hidden = !PR.lb.some(p => !p.mini) || !tp('fotoNota', '');
+    const nota = $('[data-pranzo-nota]', sez);
+    if (nota) nota.textContent = PR.fonte === 'pannello' ? tp('notaPannello', '') : tp('nota', '');
+    // riga degli ordini e offerta, sopra l'elenco
+    const ex = $('[data-pranzo-extra]', sez);
+    if (ex) {
+      let h = '';
+      if (PR.stato === 'aperti') h += `<p class="pranzo__riga">${esc(tp('ordiniAperti', "Scegli i piatti e l'orario in cui passi: ordina almeno 30 minuti prima."))}</p>`;
+      if (PR.stato === 'chiusi') h += `<p class="pranzo__riga pranzo__riga--chiusi">${esc(tp('ordiniChiusi', 'Per oggi gli ordini online sono chiusi: scrivici su WhatsApp.'))}</p>`;
+      if (offertaVisibile()) {
+        const scegli = ordina && PR.gruppi.primi.length && PR.gruppi.secondi.length;
+        const opz = (l, v) => `<option value="">${v}</option>` + l.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('');
+        h += `<div class="offerta">
+          <div class="offerta__testa">
+            <p class="offerta__t">${esc(tp('offerta', 'Menù pranzo: primo + secondo + caffè'))}</p>
+            <p class="offerta__prezzo">${euro(PR.imp.offerPrice)}</p>
+            ${scegli ? `<button class="btn btn--linea btn--piccolo offerta__apri" type="button" aria-expanded="false" aria-controls="offerta-scelta" data-offerta-apri>${esc(tp('offertaBottone', 'Scegli'))}</button>` : ''}
+          </div>
+          ${scegli ? `<div class="offerta__scelta" id="offerta-scelta" hidden>
+            <div class="campo"><label for="off-primo">Primo</label><select id="off-primo">${opz(PR.gruppi.primi, 'Scegli il primo')}</select></div>
+            <div class="campo"><label for="off-secondo">Secondo</label><select id="off-secondo">${opz(PR.gruppi.secondi, 'Scegli il secondo')}</select></div>
+            <div class="offerta__fine">
+              <button class="btn btn--rosso" type="button" data-offerta-aggiungi>${esc(tp('offertaAggiungi', "Aggiungi all'ordine"))}</button>
+              <p class="offerta__msg" aria-live="polite"></p>
+            </div>
+          </div>` : ''}
+        </div>`;
+      }
+      ex.innerHTML = h;
+      ex.hidden = !h;
+      ex.classList.add('pr-anima');
+    }
+    aggiornaCarrello();
+  }
+
+  // dopo un nuovo disegno: animazione dei piatti nuovi e ricalcolo delle posizioni
+  function dopoDisegno() {
+    if (!ANIM) return;
+    const v = $$('.pranzo__piatti .pr-anima:not([hidden])');
+    if (!PR.visti) gsap.set(v, { opacity: 0, y: 40 });
+    else gsap.fromTo(v, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.7, stagger: 0.04, ease: 'power3.out', clearProps: 'transform' });
+    ScrollTrigger.refresh();
+  }
+
+  /* ---------- Barra dell'ordine (figlia diretta del body) ---------- */
+  let barra = null, timerBarra = 0;
+  function creaBarra() {
+    barra = D.createElement('div');
+    barra.className = 'obar'; barra.hidden = true;
+    barra.setAttribute('role', 'region'); barra.setAttribute('aria-label', tp('barra', 'Il tuo ordine'));
+    barra.innerHTML = `<div class="obar__in wrap"><p class="obar__t"><span class="obar__eti">${esc(tp('barra', 'Il tuo ordine'))}</span><span class="obar__info" data-obar-info></span></p>
+      <button class="btn btn--rosso obar__btn" type="button" data-obar-continua>${esc(tp('continua', 'Continua'))}</button></div>`;
+    B.append(barra);
+    $('[data-obar-continua]', barra).addEventListener('click', apriRiepilogo);
+  }
+  function aggiornaCarrello() {
+    const sez = $('#pranzo');
+    // numeri e pulsanti nell'elenco e nel riepilogo
+    $$('[data-n]').forEach(el => { el.textContent = PR.carrello.get(el.dataset.n)?.qta || 0; });
+    $$('.qta__b[data-d="-1"]').forEach(b => { b.disabled = !(PR.carrello.get(b.dataset.k)?.qta); });
+    if (sez) $$('[data-riga]', sez).forEach(li => li.classList.toggle('is-scelto', !!PR.carrello.get(li.dataset.riga)?.qta));
+    const n = quantiPiatti(), su = n > 0 && PR.stato === 'aperti';
+    if (su || barra) {
+      if (!barra) creaBarra();
+      const tot = totale();
+      $('[data-obar-info]', barra).textContent = `${testoPiatti(n)}${tot != null ? ` · ${euro(tot)}` : ''}`;
+      clearTimeout(timerBarra);
+      if (su && barra.hidden) { barra.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => barra.classList.add('is-su'))); }
+      else if (!su && !barra.hidden) { barra.classList.remove('is-su'); timerBarra = setTimeout(() => { barra.hidden = true; }, RIDOTTO ? 0 : 520); }
+      H.classList.toggle('ha-ordine', su);
+    }
+    if (RO.el && !RO.el.hidden) disegnaRiepilogo();
+  }
+
+  /* ---------- Riepilogo (finestra) ---------- */
+  const RO = { el: null, ritorno: null, inviato: false };
+  function creaRiepilogo() {
+    const el = D.createElement('div');
+    el.className = 'ordine'; el.hidden = true;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'ordine-t');
+    el.innerHTML = `<div class="ordine__pannello" tabindex="-1">
+      <div class="ordine__testa"><h2 class="ordine__titolo" id="ordine-t">${esc(tp('riepilogo', 'Il tuo ordine'))}</h2>
+        <button class="ordine__chiudi" type="button" aria-label="Chiudi il riepilogo">${ICONA.x}</button></div>
+      <ul class="ordine__lista" data-ro-lista></ul>
+      <p class="ordine__vuoto" data-ro-vuoto hidden>Non hai ancora scelto nessun piatto.</p>
+      <p class="ordine__totale" data-ro-totale hidden><span>Totale</span><strong></strong></p>
+      <form class="ordine__form" data-ro-form novalidate>
+        <div class="ordine__campi">
+          <div class="campo"><label for="ro-nome">Nome</label><input id="ro-nome" name="nome" type="text" autocomplete="given-name" autocapitalize="words" maxlength="40" required aria-describedby="ro-nome-e"><p class="campo__err" id="ro-nome-e" hidden>Scrivi il nome.</p></div>
+          <div class="campo"><label for="ro-cognome">Cognome</label><input id="ro-cognome" name="cognome" type="text" autocomplete="family-name" autocapitalize="words" maxlength="40" required aria-describedby="ro-cognome-e"><p class="campo__err" id="ro-cognome-e" hidden>Scrivi il cognome.</p></div>
+          <div class="campo campo--largo"><label for="ro-ora">Orario</label><select id="ro-ora" name="ora" required aria-describedby="ro-ora-e"></select><p class="campo__err" id="ro-ora-e" hidden>Scegli l'orario in cui passi.</p></div>
+        </div>
+        <p class="ordine__privacy">${esc(tp('privacyOrdine', 'I tuoi dati non vengono salvati dal sito: servono solo a scrivere il messaggio WhatsApp.'))} <a href="privacy.html">Privacy</a></p>
+        <button class="btn btn--rosso btn--blocco ordine__invia" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 19.8l1.1-3.9A8.3 8.3 0 1 1 8.4 19l-4.2.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>${esc(tp('invia', "Invia l'ordine su WhatsApp"))}</button>
+        <p class="ordine__stato" data-ro-stato aria-live="polite"></p>
+      </form>
+      <div class="ordine__chiuso" data-ro-chiuso hidden>
+        <p>${esc(tp('ordiniChiusi', 'Per oggi gli ordini online sono chiusi: scrivici su WhatsApp.'))}</p>
+        <a class="btn btn--rosso btn--blocco" href="${esc(linkWa(S.whatsapp?.pranzo))}" target="_blank" rel="noopener">Scrivici su WhatsApp</a>
+      </div>
+    </div>`;
+    B.append(el);
+    RO.el = el;
+    $('.ordine__chiudi', el).addEventListener('click', chiudiRiepilogo);
+    el.addEventListener('click', e => {
+      if (e.target === el) return chiudiRiepilogo();
+      const b = e.target.closest('.qta__b');
+      if (!b) return;
+      const k = b.dataset.k, d = +b.dataset.d;
+      cambia(k, d);
+      // se la riga sparisce, il focus resta dentro la finestra
+      if (!D.activeElement || !el.contains(D.activeElement) || D.activeElement.disabled) {
+        const stesso = $(`.qta__b[data-k="${CSS.escape(k)}"][data-d="${d}"]`, el);
+        (stesso && !stesso.disabled ? stesso : $('.qta__b--piu', el) || $('.ordine__chiudi', el)).focus();
+      }
+    });
+    $$('input, select', el).forEach(c => c.addEventListener('input', () => { if (c.value.trim()) segnaErrore(c, false); }));
+    $('[data-ro-form]', el).addEventListener('submit', invia);
+    D.addEventListener('keydown', e => {
+      if (el.hidden || lbAperta) return;
+      if (e.key === 'Escape') { e.preventDefault(); chiudiRiepilogo(); return; }
+      if (e.key !== 'Tab') return;
+      const f = $$('button, a[href], input, select', el).filter(x => !x.disabled && x.offsetParent !== null);
+      if (!f.length) return;
+      const i = f.indexOf(D.activeElement);
+      if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+    });
+  }
+  function segnaErrore(c, si) {
+    c.setAttribute('aria-invalid', si ? 'true' : 'false');
+    const e = D.getElementById(`${c.id}-e`);
+    if (e) e.hidden = !si;
+  }
+  function aggiornaOrariRiepilogo() {
+    const sel = $('#ro-ora', RO.el), prima = sel.value, lista = orariOrdine();
+    sel.innerHTML = `<option value="">Scegli l'orario</option>` + lista.map(o => `<option value="${o}">${ora(o)}</option>`).join('');
+    sel.value = lista.includes(prima) ? prima : '';
+    const chiuso = !lista.length;
+    $('[data-ro-form]', RO.el).hidden = chiuso;
+    $('[data-ro-chiuso]', RO.el).hidden = !chiuso;
+    // se il cliente stava scrivendo nel modulo che sparisce, il focus passa al pulsante WhatsApp
+    if (chiuso && $('[data-ro-form]', RO.el).contains(D.activeElement)) $('[data-ro-chiuso] a', RO.el).focus({ preventScroll: true });
+    return lista;
+  }
+  function disegnaRiepilogo() {
+    const el = RO.el, v = voci();
+    $('[data-ro-lista]', el).innerHTML = v.map(([k, x]) => `<li class="ordine__i">
+      <span class="ordine__nome">${esc(x.nome)}</span>
+      ${qta(k, x.nome, x.qta)}
+      <span class="ordine__prezzo">${x.prezzo != null ? euro(x.prezzo * x.qta) : ''}</span></li>`).join('');
+    $('[data-ro-vuoto]', el).hidden = v.length > 0;
+    const tot = totale(), t = $('[data-ro-totale]', el);
+    t.hidden = tot == null;
+    if (tot != null) $('strong', t).textContent = euro(tot);
+    $('.ordine__invia', el).disabled = !v.length;
+    if (PR.stato !== 'aperti') { $('[data-ro-form]', el).hidden = true; $('[data-ro-chiuso]', el).hidden = false; }
+  }
+  function apriRiepilogo(e) {
+    if (!RO.el) creaRiepilogo();
+    RO.ritorno = e?.currentTarget || D.activeElement;
+    $('[data-ro-stato]', RO.el).textContent = '';
+    aggiornaOrariRiepilogo();
+    disegnaRiepilogo();
+    RO.el.hidden = false;
+    H.classList.add('blocca', 'ordine-aperto');
+    $('.ordine__pannello', RO.el).scrollTop = 0;
+    requestAnimationFrame(() => requestAnimationFrame(() => RO.el.classList.add('is-aperto')));
+    $('.ordine__chiudi', RO.el).focus({ preventScroll: true });
+  }
+  function chiudiRiepilogo() {
+    if (!RO.el || RO.el.hidden) return;
+    RO.el.classList.remove('is-aperto');
+    H.classList.remove('blocca', 'ordine-aperto');
+    setTimeout(() => { if (!RO.el.classList.contains('is-aperto')) RO.el.hidden = true; }, RIDOTTO ? 0 : 380);
+    const r = RO.ritorno && RO.ritorno.isConnected && RO.ritorno.offsetParent !== null ? RO.ritorno : $('#pranzo .piatti__i button') || $('#pranzo');
+    r?.focus?.({ preventScroll: true });
+  }
+  function messaggio(nome, cognome, orario) {
+    // "alle 13:15", ma "all'11:30" (come negli orari del sito)
+    const intro = String(S.whatsapp?.ordine || 'Ciao! Vorrei ordinare il pranzo per oggi alle {ora}.').replace('alle {ora}', alle(orario)).replace('{ora}', ora(orario));
+    const righe = [intro, `Nome: ${nome} ${cognome}`];
+    voci().forEach(([, x]) => righe.push(`- ${x.qta} × ${x.nome}${x.prezzo != null ? ` (${euro(x.prezzo * x.qta)})` : ''}`));
+    const tot = totale();
+    if (tot != null) righe.push(`Totale: ${euro(tot)}`);
+    return righe.join('\n');
+  }
+  function invia(e) {
+    e.preventDefault();
+    const el = RO.el, stato = $('[data-ro-stato]', el);
+    const lista = aggiornaOrariRiepilogo();
+    if (!lista.length) { aggiornaPranzo(); return; }
+    const pulito = s => s.replace(/\s+/g, ' ').trim();
+    const [n, c, o] = ['#ro-nome', '#ro-cognome', '#ro-ora'].map(s => $(s, el));
+    const mancano = [];
+    [[n, 'il nome'], [c, 'il cognome'], [o, "l'orario"]].forEach(([campo, nomeCampo]) => {
+      const vuoto = !pulito(campo.value);
+      segnaErrore(campo, vuoto);
+      if (vuoto) mancano.push(nomeCampo);
+    });
+    if (!voci().length) { stato.textContent = 'Scegli almeno un piatto.'; return; }
+    if (mancano.length) {
+      stato.textContent = `Manca ${mancano.join(', ').replace(/, ([^,]*)$/, ' e $1')}.`;
+      return;
+    }
+    stato.textContent = 'Ti abbiamo aperto WhatsApp: premi Invia nella chat per mandarci l\'ordine.';
+    window.open(linkWa(messaggio(pulito(n.value), pulito(c.value), o.value)), '_blank', 'noopener');
+  }
+
+  /* ---------- Offerta: un primo + un secondo + caffè ---------- */
+  function aggiungiOfferta(box) {
+    const p = trovaPiatto($('#off-primo', box).value), s = trovaPiatto($('#off-secondo', box).value);
+    const msg = $('.offerta__msg', box);
+    if (!p || !s) { msg.textContent = 'Scegli un primo e un secondo.'; return; }
+    const k = `m:${p.id}|${s.id}`;
+    if (!PR.carrello.has(k)) {
+      const nome = String(tp('offertaVoce', 'Menù pranzo: {primo} + {secondo} + caffè')).replace('{primo}', p.nome).replace('{secondo}', s.nome);
+      PR.carrello.set(k, { nome, prezzo: PR.imp.offerPrice, qta: 0, piatti: 2 });
+    }
+    cambia(k, 1);
+    $('#off-primo', box).value = ''; $('#off-secondo', box).value = '';
+    msg.textContent = `Aggiunto all'ordine: ${p.nome} + ${s.nome}.`;
+  }
+
+  /* ---------- Orari che passano: ricontrolla ogni 30 secondi ---------- */
+  function aggiornaPranzo() {
+    const prima = PR.stato, adesso = statoOrdini();
+    if (adesso !== prima) { disegnaPranzo(); dopoDisegno(); }
+    if (RO.el && !RO.el.hidden) { aggiornaOrariRiepilogo(); disegnaRiepilogo(); }
+  }
+
+  function pranzo() {
+    const sez = $('#pranzo');
+    if (!sez) return;
+    // riserva: piatti di config.js (nessun prezzo, nessun ordine)
+    GRUPPI.forEach(([k]) => {
+      PR.gruppi[k] = (S.pranzo?.[k] || []).map(([nome, foto, alt], i) => ({ id: `c-${k}-${i}`, nome, prezzo: null, sito: /^[a-z0-9-]+$/.test(foto || '') ? foto : '', alt }));
+    });
+    disegnaPranzo();
+
+    // tocchi: foto grande, quantità, offerta
+    sez.addEventListener('click', e => {
+      const f = e.target.closest('[data-pr-lb]');
+      if (f) {
+        const lista = PR.lb.map(p => ({
+          dida: p.nome,
+          carica: () => {
+            if (p.pannello && PR.fonte === 'pannello') {
+              if (!PR.foto.has(p.id)) PR.foto.set(p.id, documenti([`lunchPhotos/${p.id}`]).then(d => datoFoto(d[0]?.data)).catch(() => null));
+              return PR.foto.get(p.id).then(u => u || p.mini || (p.sito ? `assets/img/${p.sito}-1280.webp` : null));
+            }
+            return Promise.resolve(p.mini || `assets/img/${p.sito}-1280.webp`);
+          },
+        }));
+        apriLightbox(lista, +f.dataset.prLb, f);
+        return;
+      }
+      const b = e.target.closest('.qta__b');
+      if (b) { cambia(b.dataset.k, +b.dataset.d); return; }
+      const apri = e.target.closest('[data-offerta-apri]');
+      if (apri) {
+        const sc = $('#offerta-scelta', sez), su = sc.hidden;
+        sc.hidden = !su;
+        apri.setAttribute('aria-expanded', String(su));
+        if (ANIM) { if (su) gsap.fromTo(sc, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', clearProps: 'transform' }); ScrollTrigger.refresh(); }
+        return;
+      }
+      if (e.target.closest('[data-offerta-aggiungi]')) aggiungiOfferta($('.offerta', sez));
+    });
+
+    // lettura dal pannello solo quando la sezione sta per comparire
+    if (!('IntersectionObserver' in window) || !window.fetch || !window.AbortController) return;
+    const io = new IntersectionObserver(es => {
+      if (!es.some(x => x.isIntersecting)) return;
+      io.disconnect();
+      leggiPannello().then(dati => {
+        if (!dati) return;
+        PR.fonte = 'pannello'; PR.gruppi = dati.gruppi; PR.imp = dati.imp;
+        disegnaPranzo();
+        dopoDisegno();
+        if (PR.imp.ordersActive) setInterval(aggiornaPranzo, 30000);
+      }).catch(() => { /* database lento o non raggiungibile: resta la riserva */ });
+    }, { rootMargin: '600px 0px 600px 0px' });
+    io.observe(sez);
+  }
+
+  /* =====================================================================
      AVVIO
      ===================================================================== */
   riempi();
   rendi();
+  pranzo();
   header();
   menuTelefono();
   barraTelefono();

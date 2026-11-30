@@ -26,5 +26,6 @@ Livello alto, GSAP/ScrollTrigger/SplitText locali. Solo transform, opacity, clip
 
 ## Regole da non violare
 - Nessuna richiesta esterna al caricamento; Maps solo al clic; nessun credito dell'autore.
-- Niente prezzi. I piatti del pranzo sono quelli veri del cliente; le foto sono indicative.
+- Prezzi solo nella pausa pranzo, e solo se il titolare li scrive nel pannello del menù (Firestore, letto quando la sezione sta per comparire). Riserva: piatti di config.js senza prezzi. Foto del sito indicative.
+- Ordini del pranzo solo via WhatsApp: il sito non salva niente. Barra dell'ordine scura come la barra del telefono (che si nasconde quando c'è un ordine).
 - Strisce che non si fermano al passaggio del mouse.
