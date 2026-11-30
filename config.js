@@ -130,17 +130,19 @@ window.SITO = {
       contorni: 'Contorni',
       fotoNota: 'Foto indicative',   // compare solo se si vedono foto del sito
       bottone: 'Prenota il pranzo su WhatsApp',
-      // prenotazione online (solo se gli ordini sono attivi nel pannello) — TESTO DI ESEMPIO DA CONFERMARE
-      scegliPiatti: 'Scegli i piatti',   // pulsante in alto quando la prenotazione è aperta
+      // prenotazione online (con almeno un piatto acceso nel pannello) — TESTO DI ESEMPIO DA CONFERMARE
+      scegliPiatti: 'Scegli i piatti',   // pulsante in alto quando i piatti si possono toccare
       ordiniAperti: 'Tocca i piatti che vuoi, poi scegli orario e numero di persone. Prenota almeno 30 minuti prima.',
-      ordiniChiusi: 'Per oggi gli ordini online sono chiusi: scrivici su WhatsApp.',
+      ordiniTardi: 'Per oggi è tardi per prenotare online: scrivici su WhatsApp.',            // nessun orario rimasto
+      ordiniSospese: 'Oggi le prenotazioni online non sono attive: scrivici su WhatsApp.',    // sospese nel pannello o giorno escluso
       offerta: 'Menù pranzo: primo + secondo + caffè',
       offertaVoce: 'Menù pranzo: {primo} + {secondo} + caffè',   // come compare nell'ordine
       offertaBottone: 'Scegli',
       offertaAggiungi: "Aggiungi all'ordine",
-      barra: 'La tua prenotazione',
-      continua: 'Continua',
+      barra: 'Vedi la tua prenotazione',   // barra fissa in basso
       riepilogo: 'Riepilogo della prenotazione',
+      domandaOra: 'A che ora passi?',
+      domandaPersone: 'Quante persone?',
       privacyOrdine: 'I tuoi dati non vengono salvati dal sito: servono solo a scrivere il messaggio WhatsApp.',
       invia: 'Invia la prenotazione su WhatsApp',
     },

@@ -499,6 +499,7 @@ button.piatti__foto { position: relative; }
 .pranzo__riga { position: relative; padding-left: 22px; font-size: 16.5px; font-weight: 600; max-width: 62ch; }
 .pranzo__riga::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 8px; border-radius: 50%; background: var(--aperto); }
 .pranzo__riga--chiusi::before { background: var(--chiuso); }
+.pranzo__wa { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; color: var(--acc); text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
 .offerta { padding: 20px 20px 22px; background: rgba(255, 255, 255, .6); box-shadow: inset 0 0 0 1px var(--linea), inset 2px 0 0 var(--rosso); border-radius: var(--r); color: var(--inchiostro); }
 .offerta__testa { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 18px; }
 .offerta__t { grid-column: 1 / -1; font: italic 400 clamp(23px, 2.2vw, 30px)/1.2 var(--f-titoli); text-wrap: balance; }
@@ -760,33 +761,38 @@ button.piatti__foto { position: relative; }
 html.ha-ordine .mbar { transform: translate3d(0, 110%, 0); }
 
 /* =====================================================================
-   BARRA DELL'ORDINE (figlia diretta del body, sfondo pieno, sempre uguale)
+   BARRA DELLA PRENOTAZIONE (figlia diretta del body, sfondo pieno, sempre uguale)
    ===================================================================== */
 .obar {
-  --obar-h: 64px;
+  --obar-h: 72px;
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 62;
   height: calc(var(--obar-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
-  background: var(--inchiostro); color: var(--avorio); box-shadow: 0 -1px 0 rgba(246, 241, 232, .12);
+  background: var(--inchiostro); box-shadow: 0 -1px 0 rgba(246, 241, 232, .12);
   transform: translate3d(0, 110%, 0); transition: transform .5s var(--ease);
 }
 .obar.is-su { transform: translate3d(0, 0, 0); }
 html.mm-aperto .obar, html.ordine-aperto .obar { transform: translate3d(0, 110%, 0); }
-.obar__in { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.obar__t { display: grid; gap: 3px; min-width: 0; line-height: 1.2; }
-.obar__eti { font: 600 11.5px/1.2 var(--f-testo); letter-spacing: .16em; text-transform: uppercase; color: var(--pietra); }
-.obar__info { font: 600 16px/1.2 var(--f-testo); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.obar__btn { min-height: 46px; padding: 0 22px; flex: none; box-shadow: none; }
-@media (min-width: 768px) {
-  .obar { --obar-h: 76px; }
-  .obar__t { display: flex; align-items: baseline; gap: 14px; }
-  .obar__eti { font-size: 12px; }
-  .obar__info { font-size: 17px; }
-  .obar__btn { min-height: 52px; padding: 0 30px; }
+.obar__in { height: 100%; display: flex; align-items: center; }
+.obar__btn {
+  width: 100%; max-width: 560px; height: 52px; margin: 0 auto; padding: 0 22px 0 9px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  border-radius: 999px; background: var(--rosso); color: #FFFFFF;
+  font: 700 16px/1 var(--f-testo); font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
-html.ha-ordine .pie { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+@media (hover: hover) { .obar__btn:hover { background: var(--rosso-scuro); } }
+.obar__btn:active { transform: scale(.985); }
+.obar__btn:focus-visible { outline: 2px solid var(--avorio); outline-offset: 3px; }
+.obar__n { min-width: 34px; height: 34px; padding: 0 9px; display: grid; place-items: center; border-radius: 17px; background: rgba(21, 18, 15, .22); font-size: 15px; }
+.obar__n.is-salto { animation: obar-salto .5s var(--ease); }
+@keyframes obar-salto { 35% { transform: scale(1.22); } }
+.obar__eti { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.obar__tot { white-space: nowrap; }
+@media (min-width: 768px) { .obar { --obar-h: 80px; } .obar__btn { height: 56px; font-size: 17px; } }
+html.ha-ordine .pie { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 
 /* =====================================================================
-   RIEPILOGO DELL'ORDINE (finestra)
+   FOGLIO DELLA PRENOTAZIONE (una sola schermata)
    ===================================================================== */
 .ordine {
   position: fixed; inset: 0; z-index: 110; display: grid; align-items: end; justify-items: center;
@@ -796,38 +802,71 @@ html.ha-ordine .pie { padding-bottom: calc(76px + env(safe-area-inset-bottom)); 
 }
 .ordine.is-aperto { opacity: 1; }
 .ordine__pannello {
-  width: 100%; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  background: var(--carta); padding: 0 20px max(22px, env(safe-area-inset-bottom)); border-radius: 6px 6px 0 0;
-  transform: translate3d(0, 28px, 0); transition: transform .5s var(--ease);
+  position: relative; width: 100%; max-height: calc(100% - 20px); overflow-y: auto; overscroll-behavior: none; -webkit-overflow-scrolling: touch;
+  background: var(--carta); padding: 0 20px max(24px, env(safe-area-inset-bottom)); border-radius: 12px 12px 0 0;
+  transform: translate3d(0, 100%, 0); transition: transform .45s var(--ease);
 }
 .ordine__pannello:focus { outline: none; }
 .ordine.is-aperto .ordine__pannello { transform: translate3d(0, 0, 0); }
-.ordine__testa { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 10px; background: var(--carta); border-bottom: 1px solid var(--linea); }
-.ordine__titolo { font: italic 400 clamp(28px, 3vw, 36px)/1.1 var(--f-titoli); }
-.ordine__chiudi { width: 52px; height: 52px; margin-right: -10px; display: grid; place-items: center; border-radius: 50%; flex: none; }
-.ordine__chiudi svg { width: 26px; height: 26px; }
+.ordine__testa { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0 8px; background: var(--carta); }
+.ordine__maniglia { position: absolute; top: 7px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: rgba(21, 18, 15, .2); }
+.ordine__titolo { font: italic 400 clamp(27px, 3vw, 34px)/1.1 var(--f-titoli); }
+.ordine__chiudi { width: 52px; height: 52px; margin-right: -8px; display: grid; place-items: center; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px var(--linea); }
+.ordine__chiudi svg { width: 24px; height: 24px; }
 @media (hover: hover) { .ordine__chiudi:hover { background: var(--velo); } }
-.ordine__i { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome nome" "qta prezzo"; align-items: center; gap: 6px 14px; padding: 14px 0; border-bottom: 1px solid var(--linea); }
-.ordine__nome { grid-area: nome; font: 450 20px/1.25 var(--f-titoli); }
-.ordine__i .qta { grid-area: qta; }
-.ordine__prezzo { grid-area: prezzo; font: 600 16px/1 var(--f-testo); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ordine__vuoto { padding: 22px 0; color: var(--caffe); }
-.ordine__totale { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 0 4px; font-weight: 600; }
-.ordine__totale strong { font: 700 22px/1 var(--f-testo); font-variant-numeric: tabular-nums; color: var(--terracotta); }
-.ordine__form { margin-top: 18px; display: grid; gap: 16px; }
+
+/* scontrino: carta bianca con il bordo seghettato */
+.scontrino { position: relative; margin: 10px 0 26px; padding: 4px 16px 16px; background: #FFFFFF; box-shadow: 0 10px 22px -16px rgba(21, 18, 15, .45); }
+.scontrino::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 9px;
+  background: linear-gradient(135deg, #FFFFFF 50%, transparent 50%) 0 0 / 14px 9px repeat-x, linear-gradient(225deg, #FFFFFF 50%, transparent 50%) 0 0 / 14px 9px repeat-x;
+}
+.ordine__i { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome prezzo" "qta qta"; align-items: center; gap: 4px 14px; padding: 14px 0 10px; border-bottom: 1px solid var(--linea); }
+.ordine__nome { grid-area: nome; font: 600 16.5px/1.35 var(--f-testo); }
+.ordine__x { color: var(--terracotta); font-variant-numeric: tabular-nums; }
+.ordine__i .qta { grid-area: qta; justify-self: start; margin-left: -6px; }
+.ordine__prezzo { grid-area: prezzo; align-self: start; font: 700 16px/1.35 var(--f-testo); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.ordine__vuoto { padding: 20px 0 8px; color: var(--caffe); }
+.scontrino__tot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 2px; padding-top: 14px; border-top: 1.5px dashed var(--linea-forte); font-weight: 700; }
+.ordine__i:last-child { border-bottom: 0; }
+.scontrino__tot strong { font: 700 22px/1 var(--f-testo); font-variant-numeric: tabular-nums; color: var(--terracotta); }
+
+.ordine__form { display: grid; gap: 24px; }
+.ro-resto { display: grid; gap: 18px; }
+.ro-blocco { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ro-t { padding: 0; margin-bottom: 12px; font: italic 400 23px/1.2 var(--f-titoli); }
+.pastiglie { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+.pastiglia {
+  position: relative; display: grid; place-items: center; height: 48px; border-radius: 999px; cursor: pointer;
+  background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--linea-forte); font: 600 16px/1 var(--f-testo); font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background-color .2s, color .2s;
+}
+.pastiglia input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+@media (hover: hover) { .pastiglia:hover { box-shadow: inset 0 0 0 1px var(--inchiostro); } }
+.pastiglia.is-on, .pastiglia:has(input:checked) { background: var(--inchiostro); color: var(--avorio); box-shadow: none; }
+.pastiglia:has(input:focus-visible) { outline: 2px solid var(--terracotta); outline-offset: 2px; }
+.is-errore .pastiglia:not(.is-on) { box-shadow: inset 0 0 0 1px var(--terracotta); }
+.ro-altri { margin-top: 10px; min-height: 44px; padding: 0 2px; font: 600 15px/1 var(--f-testo); color: var(--terracotta); text-decoration: underline; text-underline-offset: 4px; }
+.ro-persone { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+.ro-persone .ro-t { margin: 0; }
+.ro-persone .qta__n { min-width: 40px; font-size: 19px; }
+.ro-tardi { display: grid; gap: 16px; font-weight: 600; }
 .ordine__campi { display: grid; gap: 14px; }
 .ordine__privacy { font-size: 14.5px; line-height: 1.5; color: var(--caffe); }
 .ordine__privacy a { color: var(--terracotta); font-weight: 600; text-underline-offset: 3px; }
-.ordine__stato { font-size: 15px; font-weight: 600; color: var(--terracotta); min-height: 1.5em; }
-.ordine__stato:empty { min-height: 0; }
-.ordine__invia:disabled { opacity: .45; cursor: default; }
-.ordine__chiuso { display: grid; gap: 16px; margin-top: 22px; font-weight: 600; }
-@media (min-width: 480px) { .ordine__campi { grid-template-columns: 1fr 1fr; } .campo--largo { grid-column: 1 / -1; } }
+.ordine__stato { margin-top: -6px; font-size: 15.5px; font-weight: 600; color: var(--caffe); min-height: 1.5em; }
+.ordine__stato.is-errore { color: var(--terracotta); }
+.ordine__stato:empty { min-height: 0; margin: 0; }
+@media (min-width: 480px) { .ordine__campi { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 768px) {
   .ordine { align-items: center; padding: 24px; }
-  .ordine__pannello { max-width: 580px; padding: 0 32px 28px; border-radius: 6px; }
-  .ordine__i { grid-template-columns: minmax(0, 1fr) auto 92px; grid-template-areas: "nome qta prezzo"; }
-  .ordine__prezzo { text-align: right; }
+  .ordine__pannello { max-width: 600px; max-height: min(88vh, 900px); padding: 0 32px 30px; border-radius: 6px; transform: translate3d(0, 24px, 0); }
+  .ordine__maniglia { display: none; }
+  .ordine__testa { padding-top: 14px; }
+  .scontrino { padding: 4px 22px 18px; }
+  .ordine__i { grid-template-columns: minmax(0, 1fr) auto 96px; grid-template-areas: "nome qta prezzo"; padding: 12px 0; }
+  .ordine__i .qta { margin-left: 0; }
+  .ordine__prezzo { align-self: center; }
 }
 
 /* =====================================================================
@@ -861,7 +900,8 @@ html.ha-ordine .pie { padding-bottom: calc(76px + env(safe-area-inset-bottom)); 
   .hero__scorri i { transform: none; }
   .hero__contatti { animation: dissolvi .8s ease .2s both; }
   .menu__f, .menu-carta, .btn::before, .piatti__foto img, .striscia__btn img { transition: none; }
-  .obar, .ordine, .ordine__pannello { transition: none; }
+  .obar, .ordine, .ordine__pannello, .pastiglia { transition: none; }
+  .obar__n.is-salto { animation: none; }
 }
 
 /* righe del titolo dell'aperitivo (scritte in config.js), ognuna dietro una maschera */

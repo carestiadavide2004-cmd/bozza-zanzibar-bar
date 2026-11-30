@@ -28,3 +28,20 @@
 - Le colonne dei gruppi le scrive main.js (anche quelle di riserva, con i titoli di config.js).
 - L'offerta resta com'era, testi compresi ("Aggiungi all'ordine"): cambia solo il messaggio WhatsApp.
 - Messaggio: "Oggi alle 13:15", ma "Oggi all'11:30".
+
+# Decisioni — Pausa pranzo sempre interattiva (1/12/2026)
+
+- Modello: carrello della demo Fiammalenta (barra in basso, scontrino, orari a pastiglie), senza pagamento,
+  consegna, note o dati salvati sul telefono; colori e font di Zanzibar.
+- Stati: 'no' (riserva), 'sospese' (ordersActive false o oggi escluso: niente tocchi), 'aperti' (piatti toccabili).
+  "Tardi" = aperti ma nessun orario rimasto: i piatti si toccano lo stesso, nel foglio solo scontrino + WhatsApp
+  (persone, nome e invio nascosti: senza orario non si può inviare).
+- Orari del bar: ogni fascia di oggi fino all'ultimo quarto d'ora prima della chiusura; se chiude dopo mezzanotte,
+  fino alle 23:45. Con dalle/alle del pannello, estremi compresi (come prima).
+- Nel foglio si vedono i primi 12 orari, poi "Altri orari (N)", così la schermata resta corta sul telefono.
+- Persone parte da 1 (selettore − 1 +), massimo 20.
+- Un errore si spiega in una riga sotto il pulsante ("Scegli un orario e scrivi il nome.") che si aggiorna mentre
+  si completa; niente focus automatico sui campi (su iPhone la pagina scatterebbe).
+- Swipe: solo sul telefono e solo con il foglio in cima; oltre 110 px (o un colpo veloce) si chiude.
+- Controllo ogni 30 secondi sempre attivo con i piatti del pannello: orari che passano e cambio di giorno;
+  se le prenotazioni diventano sospese con il foglio aperto, il foglio si chiude.
