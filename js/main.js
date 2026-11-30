@@ -39,6 +39,9 @@
     play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8 4.5 2.8Z" fill="currentColor"/></svg>',
     meno: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
     piu: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+    spunta: '<svg class="spunta" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4 6.5 11.6 12.8 4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    lente: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.2 10.2 13.5 13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    giu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     piatto: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 15c-9 0-15 5.2-15 13s6 12 15 12 15-4.2 15-12-6-13-15-13Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M24 15c-3.6 0-6 5.6-6 12.5S20.4 40 24 40s6-5.6 6-12.5S27.6 15 24 15Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M24 15c0-3 1-5.6 3.4-7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
     reel: '<svg class="reel__icona" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 8.5h17M8.5 3.5l2.6 5M14 3.5l2.6 5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.3 11.6v5.2l4.3-2.6-4.3-2.6Z" fill="currentColor"/></svg>',
   };
@@ -707,7 +710,8 @@
      Piatti di riserva da config.js; quando la sezione sta per comparire
      legge (solo lettura, senza login, senza cookie) i piatti disponibili e
      le impostazioni dal pannello del menù (Firestore, API REST).
-     Ordini online: quantità, offerta, barra dell'ordine, riepilogo e
+     Gruppi dal pannello (lunchGroups: nome e ordine; vuota = Primi, Secondi, Contorni).
+     Prenotazione online: si toccano i piatti, offerta, barra in basso, riepilogo e
      messaggio WhatsApp. Il sito non salva niente.
      ===================================================================== */
   const TP = T.pranzo || {};
@@ -715,7 +719,9 @@
   const PO = S.pranzoOnline || {};
   const FS_DOC = `projects/${PO.progetto || 'zanzibar-torredepasseri'}/databases/(default)/documents`;
   const FS = `https://firestore.googleapis.com/v1/${FS_DOC}`;
-  const GRUPPI = [['primi', 'primo'], ['secondi', 'secondo'], ['contorni', 'contorno']];
+  // gruppi predefiniti: [id nel database, chiave dei piatti di riserva e del titolo in config.js]
+  const GRUPPI = [['primo', 'primi', 'Primi'], ['secondo', 'secondi', 'Secondi'], ['contorno', 'contorni', 'Contorni']];
+  const predefiniti = () => GRUPPI.map(([id, k, nome], i) => ({ id, nome: tp(k, nome), ordine: i + 1 }));
   const HHMM = /^([01]?\d|2[0-3]):[0-5]\d$/;
   const euro = n => `€ ${(Math.round(n * 100) / 100).toFixed(2).replace('.', ',')}`;
   const numero = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
@@ -723,7 +729,7 @@
 
   // stato della sezione
   const PR = {
-    fonte: 'config', gruppi: { primi: [], secondi: [], contorni: [] }, imp: null, stato: 'no',
+    fonte: 'config', gruppi: [], imp: null, stato: 'no',   // gruppi: [{ id, nome, piatti: [...] }] nell'ordine giusto
     carrello: new Map(), lb: [], visti: false, foto: new Map(),
   };
 
@@ -754,6 +760,24 @@
     .then(righe => righe.filter(r => r.found).map(r => ({ id: r.found.name.split('/').pop(), ...campi(r.found.fields) })));
   const datoFoto = d => (typeof d === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(d) ? d : null);
 
+  // Gruppi: documenti di lunchGroups nel loro ordine; vuota (o non leggibile) = i tre predefiniti.
+  // Primi e Secondi ci sono sempre (servono all'offerta).
+  async function leggiGruppi(segnale) {
+    try {
+      const r = await fetch(`${FS}/lunchGroups?pageSize=100`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: segnale });
+      if (!r.ok) throw new Error(`Firestore ${r.status}`);
+      const docs = ((await r.json()).documents || []).map(d => ({ id: d.name.split('/').pop(), ...campi(d.fields) }))
+        .filter(g => typeof g.name === 'string' && g.name.trim())
+        .map(g => ({ id: g.id, nome: g.name.trim().slice(0, 40), ordine: Number.isFinite(g.order) ? g.order : 9999 }));
+      if (!docs.length) return predefiniti();
+      predefiniti().slice(0, 2).forEach(p => { if (!docs.some(g => g.id === p.id)) docs.push(p); });
+      return docs.sort((a, b) => (a.ordine - b.ordine) || a.nome.localeCompare(b.nome, 'it'));
+    } catch (e) {
+      if (segnale?.aborted) throw e;
+      return predefiniti();
+    }
+  }
+
   async function leggiPannello() {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), +PO.attesa || 6000);
@@ -766,25 +790,26 @@
         documenti(['lunchSettings/main'], ctrl.signal),
       ]);
       const piatti = righe.filter(r => r.document).map(r => ({ id: r.document.name.split('/').pop(), ...campi(r.document.fields) }))
-        .filter(p => p.available === true && typeof p.name === 'string' && p.name.trim() && GRUPPI.some(g => g[1] === p.group))
+        .filter(p => p.available === true && typeof p.name === 'string' && p.name.trim() && typeof p.group === 'string' && p.group)
         .map(p => ({
           id: p.id, nome: p.name.trim(), gruppo: p.group, prezzo: numero(p.price),
           ordine: Number.isFinite(p.order) ? p.order : 9999, pannello: p.hasPhoto === true,
           sito: /^[a-z0-9-]+$/.test(p.siteImage || '') ? p.siteImage : '',
         }));
       if (!piatti.length) return null; // nessun piatto disponibile: resta la riserva
-      // foto piccole del pannello: una sola richiesta per tutte
+      // poi, insieme: i gruppi e le foto piccole del pannello (una sola richiesta per tutte)
       const conFoto = piatti.filter(p => p.pannello);
-      if (conFoto.length) {
-        try {
-          const m = new Map((await documenti(conFoto.map(p => `lunchThumbs/${p.id}`), ctrl.signal)).map(d => [d.id, datoFoto(d.data)]));
-          conFoto.forEach(p => { p.mini = m.get(p.id) || null; });
-        } catch (e) { /* senza foto piccole: foto del sito o icona */ }
-      }
+      const [elenco] = await Promise.all([
+        leggiGruppi(ctrl.signal),
+        conFoto.length ? documenti(conFoto.map(p => `lunchThumbs/${p.id}`), ctrl.signal)
+          .then(t => { const m = new Map(t.map(d => [d.id, datoFoto(d.data)])); conFoto.forEach(p => { p.mini = m.get(p.id) || null; }); })
+          .catch(() => { /* senza foto piccole: foto del sito o icona */ }) : null,
+      ]);
       const s = imp[0] || {};
       const ordina = (a, b) => (a.ordine - b.ordine) || a.nome.localeCompare(b.nome, 'it');
-      const gruppi = {};
-      GRUPPI.forEach(([k, g]) => { gruppi[k] = piatti.filter(p => p.gruppo === g).sort(ordina); });
+      // un gruppo senza piatti disponibili non compare
+      const gruppi = elenco.map(g => ({ ...g, piatti: piatti.filter(p => p.gruppo === g.id).sort(ordina) })).filter(g => g.piatti.length);
+      if (!gruppi.length) return null;
       return {
         gruppi,
         imp: {
@@ -825,7 +850,8 @@
   const voci = () => [...PR.carrello.entries()].filter(([, v]) => v.qta > 0);
   const quantiPiatti = () => voci().reduce((n, [, v]) => n + v.qta * v.piatti, 0);
   const totale = () => { const v = voci(); return v.length && v.every(([, x]) => x.prezzo != null) ? v.reduce((t, [, x]) => t + x.prezzo * x.qta, 0) : null; };
-  const trovaPiatto = id => GRUPPI.map(([k]) => PR.gruppi[k]).flat().find(p => p.id === id);
+  const piattiDi = id => PR.gruppi.find(g => g.id === id)?.piatti || [];
+  const trovaPiatto = id => PR.gruppi.flatMap(g => g.piatti).find(p => p.id === id);
   function cambia(k, d) {
     let v = PR.carrello.get(k);
     if (!v && k.startsWith('p:')) {
@@ -840,6 +866,7 @@
     aggiornaCarrello();
   }
   const testoPiatti = n => (n === 1 ? '1 piatto' : `${n} piatti`);
+  const testoPersone = n => (n === 1 ? '1 persona' : `${n} persone`);
 
   /* ---------- Disegno della sezione ---------- */
   const qta = (k, nome, n) => `<span class="qta" role="group" aria-label="Quantità: ${esc(nome)}">
@@ -855,10 +882,15 @@
         ? `<img src="${esc(p.mini)}" width="240" height="240" alt="" loading="lazy" decoding="async" draggable="false">`
         : img([p.sito, 1280, 1280, ''], { sizes: '(min-width: 1024px) 104px, 88px', pref: 640 });
       PR.lb.push(p);
-      foto = `<button class="piatti__foto" type="button" data-pr-lb="${PR.lb.length - 1}" aria-label="Apri la foto: ${esc(p.alt || p.nome)}">${im}</button>`;
+      foto = `<button class="piatti__foto" type="button" data-pr-lb="${PR.lb.length - 1}" aria-label="Apri la foto: ${esc(p.alt || p.nome)}">${im}<span class="piatti__lente" aria-hidden="true">${ICONA.lente}</span></button>`;
     }
-    return `<li class="piatti__i pr-anima${ordina ? ' piatti__i--ordina' : ''}${n ? ' is-scelto' : ''}" data-riga="${esc(k)}">${foto}
-      <span class="piatti__nome">${esc(p.nome)}</span>${p.prezzo != null ? `<span class="piatti__prezzo">${euro(p.prezzo)}</span>` : ''}${ordina ? qta(k, p.nome, n) : ''}</li>`;
+    const prezzo = p.prezzo != null ? `<span class="piatti__prezzo">${euro(p.prezzo)}</span>` : '';
+    if (!ordina) return `<li class="piatti__i pr-anima" data-riga="${esc(k)}">${foto}
+      <span class="piatti__nome">${esc(p.nome)}</span>${prezzo}</li>`;
+    return `<li class="piatti__i pr-anima piatti__i--ordina${n ? ' is-scelto' : ''}" data-riga="${esc(k)}">${foto}
+      <button class="piatti__scegli" type="button" data-scegli="${esc(k)}" aria-pressed="${n ? 'true' : 'false'}">
+        <span class="piatti__nome">${esc(p.nome)}</span>${prezzo}<span class="piatti__spunta" aria-hidden="true">${ICONA.piu}${ICONA.spunta}</span></button>
+      ${qta(k, p.nome, n || 1)}</li>`;
   }
 
   function disegnaPranzo() {
@@ -867,12 +899,25 @@
     PR.stato = statoOrdini();
     PR.lb = [];
     const ordina = PR.stato === 'aperti';
-    GRUPPI.forEach(([k]) => {
-      const ul = $(`[data-render="${k}"]`, sez), col = $(`[data-gruppo="${k}"]`, sez);
-      const lista = PR.gruppi[k] || [];
-      if (ul) ul.innerHTML = lista.map(p => rigaPiatto(p, ordina)).join('');
-      if (col) col.hidden = !lista.length;
-    });
+    $$('.piatti__col', sez).forEach(c => c.remove());
+    const nf0 = $('[data-foto-nota]', sez);
+    if (nf0) nf0.insertAdjacentHTML('beforebegin', PR.gruppi.filter(g => g.piatti.length).map(g => `
+      <div class="piatti__col" data-gruppo="${esc(g.id)}">
+        <h3 class="piatti__t">${esc(g.nome)}</h3>
+        <ul class="piatti">${g.piatti.map(p => rigaPiatto(p, ordina)).join('')}</ul>
+      </div>`).join(''));
+    // pulsante in alto: "Scegli i piatti" con la prenotazione aperta, altrimenti WhatsApp come sempre
+    const az = $('[data-link="wa-pranzo"]', sez);
+    if (az) {
+      if (!az._wa) az._wa = az.innerHTML;
+      if (ordina) {
+        az.innerHTML = `${ICONA.giu}<span>${esc(tp('scegliPiatti', 'Scegli i piatti'))}</span>`;
+        az.href = '#pranzo-piatti'; az.removeAttribute('target'); az.removeAttribute('rel');
+      } else {
+        az.innerHTML = az._wa;
+        az.href = linkWa(S.whatsapp?.pranzo); az.target = '_blank'; az.rel = 'noopener';
+      }
+    }
     // nota "Foto indicative" solo se si vedono foto del sito
     const nf = $('[data-foto-nota]', sez);
     if (nf) nf.hidden = !PR.lb.some(p => !p.mini) || !tp('fotoNota', '');
@@ -882,10 +927,10 @@
     const ex = $('[data-pranzo-extra]', sez);
     if (ex) {
       let h = '';
-      if (PR.stato === 'aperti') h += `<p class="pranzo__riga">${esc(tp('ordiniAperti', "Scegli i piatti e l'orario in cui passi: ordina almeno 30 minuti prima."))}</p>`;
+      if (PR.stato === 'aperti') h += `<p class="pranzo__riga">${esc(tp('ordiniAperti', 'Tocca i piatti che vuoi, poi scegli orario e numero di persone. Prenota almeno 30 minuti prima.'))}</p>`;
       if (PR.stato === 'chiusi') h += `<p class="pranzo__riga pranzo__riga--chiusi">${esc(tp('ordiniChiusi', 'Per oggi gli ordini online sono chiusi: scrivici su WhatsApp.'))}</p>`;
       if (offertaVisibile()) {
-        const scegli = ordina && PR.gruppi.primi.length && PR.gruppi.secondi.length;
+        const scegli = ordina && piattiDi('primo').length && piattiDi('secondo').length;
         const opz = (l, v) => `<option value="">${v}</option>` + l.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('');
         h += `<div class="offerta">
           <div class="offerta__testa">
@@ -894,8 +939,8 @@
             ${scegli ? `<button class="btn btn--linea btn--piccolo offerta__apri" type="button" aria-expanded="false" aria-controls="offerta-scelta" data-offerta-apri>${esc(tp('offertaBottone', 'Scegli'))}</button>` : ''}
           </div>
           ${scegli ? `<div class="offerta__scelta" id="offerta-scelta" hidden>
-            <div class="campo"><label for="off-primo">Primo</label><select id="off-primo">${opz(PR.gruppi.primi, 'Scegli il primo')}</select></div>
-            <div class="campo"><label for="off-secondo">Secondo</label><select id="off-secondo">${opz(PR.gruppi.secondi, 'Scegli il secondo')}</select></div>
+            <div class="campo"><label for="off-primo">Primo</label><select id="off-primo">${opz(piattiDi('primo'), 'Scegli il primo')}</select></div>
+            <div class="campo"><label for="off-secondo">Secondo</label><select id="off-secondo">${opz(piattiDi('secondo'), 'Scegli il secondo')}</select></div>
             <div class="offerta__fine">
               <button class="btn btn--rosso" type="button" data-offerta-aggiungi>${esc(tp('offertaAggiungi', "Aggiungi all'ordine"))}</button>
               <p class="offerta__msg" aria-live="polite"></p>
@@ -924,8 +969,8 @@
   function creaBarra() {
     barra = D.createElement('div');
     barra.className = 'obar'; barra.hidden = true;
-    barra.setAttribute('role', 'region'); barra.setAttribute('aria-label', tp('barra', 'Il tuo ordine'));
-    barra.innerHTML = `<div class="obar__in wrap"><p class="obar__t"><span class="obar__eti">${esc(tp('barra', 'Il tuo ordine'))}</span><span class="obar__info" data-obar-info></span></p>
+    barra.setAttribute('role', 'region'); barra.setAttribute('aria-label', tp('barra', 'La tua prenotazione'));
+    barra.innerHTML = `<div class="obar__in wrap"><p class="obar__t"><span class="obar__eti">${esc(tp('barra', 'La tua prenotazione'))}</span><span class="obar__info" data-obar-info></span></p>
       <button class="btn btn--rosso obar__btn" type="button" data-obar-continua>${esc(tp('continua', 'Continua'))}</button></div>`;
     B.append(barra);
     $('[data-obar-continua]', barra).addEventListener('click', apriRiepilogo);
@@ -935,7 +980,11 @@
     // numeri e pulsanti nell'elenco e nel riepilogo
     $$('[data-n]').forEach(el => { el.textContent = PR.carrello.get(el.dataset.n)?.qta || 0; });
     $$('.qta__b[data-d="-1"]').forEach(b => { b.disabled = !(PR.carrello.get(b.dataset.k)?.qta); });
-    if (sez) $$('[data-riga]', sez).forEach(li => li.classList.toggle('is-scelto', !!PR.carrello.get(li.dataset.riga)?.qta));
+    if (sez) $$('[data-riga]', sez).forEach(li => {
+      const scelto = !!PR.carrello.get(li.dataset.riga)?.qta;
+      li.classList.toggle('is-scelto', scelto);
+      $('[data-scegli]', li)?.setAttribute('aria-pressed', String(scelto));
+    });
     const n = quantiPiatti(), su = n > 0 && PR.stato === 'aperti';
     if (su || barra) {
       if (!barra) creaBarra();
@@ -956,7 +1005,7 @@
     el.className = 'ordine'; el.hidden = true;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'ordine-t');
     el.innerHTML = `<div class="ordine__pannello" tabindex="-1">
-      <div class="ordine__testa"><h2 class="ordine__titolo" id="ordine-t">${esc(tp('riepilogo', 'Il tuo ordine'))}</h2>
+      <div class="ordine__testa"><h2 class="ordine__titolo" id="ordine-t">${esc(tp('riepilogo', 'Riepilogo della prenotazione'))}</h2>
         <button class="ordine__chiudi" type="button" aria-label="Chiudi il riepilogo">${ICONA.x}</button></div>
       <ul class="ordine__lista" data-ro-lista></ul>
       <p class="ordine__vuoto" data-ro-vuoto hidden>Non hai ancora scelto nessun piatto.</p>
@@ -965,10 +1014,11 @@
         <div class="ordine__campi">
           <div class="campo"><label for="ro-nome">Nome</label><input id="ro-nome" name="nome" type="text" autocomplete="given-name" autocapitalize="words" maxlength="40" required aria-describedby="ro-nome-e"><p class="campo__err" id="ro-nome-e" hidden>Scrivi il nome.</p></div>
           <div class="campo"><label for="ro-cognome">Cognome</label><input id="ro-cognome" name="cognome" type="text" autocomplete="family-name" autocapitalize="words" maxlength="40" required aria-describedby="ro-cognome-e"><p class="campo__err" id="ro-cognome-e" hidden>Scrivi il cognome.</p></div>
-          <div class="campo campo--largo"><label for="ro-ora">Orario</label><select id="ro-ora" name="ora" required aria-describedby="ro-ora-e"></select><p class="campo__err" id="ro-ora-e" hidden>Scegli l'orario in cui passi.</p></div>
+          <div class="campo"><label for="ro-ora">Orario</label><select id="ro-ora" name="ora" required aria-describedby="ro-ora-e"></select><p class="campo__err" id="ro-ora-e" hidden>Scegli l'orario.</p></div>
+          <div class="campo"><label for="ro-persone">Persone</label><select id="ro-persone" name="persone" required aria-describedby="ro-persone-e"><option value="">Quante?</option>${Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select><p class="campo__err" id="ro-persone-e" hidden>Scegli quante persone.</p></div>
         </div>
         <p class="ordine__privacy">${esc(tp('privacyOrdine', 'I tuoi dati non vengono salvati dal sito: servono solo a scrivere il messaggio WhatsApp.'))} <a href="privacy.html">Privacy</a></p>
-        <button class="btn btn--rosso btn--blocco ordine__invia" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 19.8l1.1-3.9A8.3 8.3 0 1 1 8.4 19l-4.2.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>${esc(tp('invia', "Invia l'ordine su WhatsApp"))}</button>
+        <button class="btn btn--rosso btn--blocco ordine__invia" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 19.8l1.1-3.9A8.3 8.3 0 1 1 8.4 19l-4.2.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>${esc(tp('invia', 'Invia la prenotazione su WhatsApp'))}</button>
         <p class="ordine__stato" data-ro-stato aria-live="polite"></p>
       </form>
       <div class="ordine__chiuso" data-ro-chiuso hidden>
@@ -1053,10 +1103,13 @@
     const r = RO.ritorno && RO.ritorno.isConnected && RO.ritorno.offsetParent !== null ? RO.ritorno : $('#pranzo .piatti__i button') || $('#pranzo');
     r?.focus?.({ preventScroll: true });
   }
-  function messaggio(nome, cognome, orario) {
-    // "alle 13:15", ma "all'11:30" (come negli orari del sito)
-    const intro = String(S.whatsapp?.ordine || 'Ciao! Vorrei ordinare il pranzo per oggi alle {ora}.').replace('alle {ora}', alle(orario)).replace('{ora}', ora(orario));
-    const righe = [intro, `Nome: ${nome} ${cognome}`];
+  function messaggio(nome, cognome, orario, persone) {
+    // "Oggi alle 13:15", ma "Oggi all'11:30" (come negli orari del sito)
+    const righe = [
+      String(S.whatsapp?.ordine || 'Ciao! Nuova prenotazione del pranzo dal sito.'),
+      `Nome: ${nome} ${cognome}`,
+      `Oggi ${alle(orario)} · ${testoPersone(persone)}`,
+    ];
     voci().forEach(([, x]) => righe.push(`- ${x.qta} × ${x.nome}${x.prezzo != null ? ` (${euro(x.prezzo * x.qta)})` : ''}`));
     const tot = totale();
     if (tot != null) righe.push(`Totale: ${euro(tot)}`);
@@ -1068,9 +1121,9 @@
     const lista = aggiornaOrariRiepilogo();
     if (!lista.length) { aggiornaPranzo(); return; }
     const pulito = s => s.replace(/\s+/g, ' ').trim();
-    const [n, c, o] = ['#ro-nome', '#ro-cognome', '#ro-ora'].map(s => $(s, el));
+    const [n, c, o, pe] = ['#ro-nome', '#ro-cognome', '#ro-ora', '#ro-persone'].map(s => $(s, el));
     const mancano = [];
-    [[n, 'il nome'], [c, 'il cognome'], [o, "l'orario"]].forEach(([campo, nomeCampo]) => {
+    [[n, 'il nome'], [c, 'il cognome'], [o, "l'orario"], [pe, 'il numero di persone']].forEach(([campo, nomeCampo]) => {
       const vuoto = !pulito(campo.value);
       segnaErrore(campo, vuoto);
       if (vuoto) mancano.push(nomeCampo);
@@ -1080,8 +1133,8 @@
       stato.textContent = `Manca ${mancano.join(', ').replace(/, ([^,]*)$/, ' e $1')}.`;
       return;
     }
-    stato.textContent = 'Ti abbiamo aperto WhatsApp: premi Invia nella chat per mandarci l\'ordine.';
-    window.open(linkWa(messaggio(pulito(n.value), pulito(c.value), o.value)), '_blank', 'noopener');
+    stato.textContent = 'Ti abbiamo aperto WhatsApp: premi Invia nella chat per mandarci la prenotazione.';
+    window.open(linkWa(messaggio(pulito(n.value), pulito(c.value), o.value, +pe.value)), '_blank', 'noopener');
   }
 
   /* ---------- Offerta: un primo + un secondo + caffè ---------- */
@@ -1110,9 +1163,7 @@
     const sez = $('#pranzo');
     if (!sez) return;
     // riserva: piatti di config.js (nessun prezzo, nessun ordine)
-    GRUPPI.forEach(([k]) => {
-      PR.gruppi[k] = (S.pranzo?.[k] || []).map(([nome, foto, alt], i) => ({ id: `c-${k}-${i}`, nome, prezzo: null, sito: /^[a-z0-9-]+$/.test(foto || '') ? foto : '', alt }));
-    });
+    PR.gruppi = predefiniti().map((g, gi) => ({ ...g, piatti: (S.pranzo?.[GRUPPI[gi][1]] || []).map(([nome, foto, alt], i) => ({ id: `c-${g.id}-${i}`, nome, prezzo: null, sito: /^[a-z0-9-]+$/.test(foto || '') ? foto : '', alt })) }));
     disegnaPranzo();
 
     // tocchi: foto grande, quantità, offerta
@@ -1132,8 +1183,20 @@
         apriLightbox(lista, +f.dataset.prLb, f);
         return;
       }
+      const r = e.target.closest('[data-scegli]');
+      if (r) { // tocco sulla riga: entra con quantità 1, un altro tocco la toglie
+        const k = r.dataset.scegli, n = PR.carrello.get(k)?.qta || 0;
+        cambia(k, n ? -n : 1);
+        return;
+      }
       const b = e.target.closest('.qta__b');
-      if (b) { cambia(b.dataset.k, +b.dataset.d); return; }
+      if (b) {
+        const k = b.dataset.k;
+        cambia(k, +b.dataset.d);
+        // a quantità 0 il selettore sparisce: il focus torna sulla riga
+        if (!PR.carrello.get(k)) $(`[data-scegli="${CSS.escape(k)}"]`, sez)?.focus({ preventScroll: true });
+        return;
+      }
       const apri = e.target.closest('[data-offerta-apri]');
       if (apri) {
         const sc = $('#offerta-scelta', sez), su = sc.hidden;

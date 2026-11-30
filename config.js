@@ -36,7 +36,7 @@ window.SITO = {
     generico: "Ciao! Vorrei un'informazione.",
     pranzo: 'Ciao! Vorrei prenotare il pranzo per oggi alle ore … per … persone.',
     // ordine online del pranzo: {ora} diventa l'orario scelto; sotto si aggiungono nome, piatti e totale
-    ordine: 'Ciao! Vorrei ordinare il pranzo per oggi alle {ora}.',
+    ordine: 'Ciao! Nuova prenotazione del pranzo dal sito.',   // TESTO DI ESEMPIO DA CONFERMARE
   },
 
   // Orari: 0 = domenica, 1 = lunedì … 6 = sabato. Più fasce: [['06:00','13:00'], ['16:00','21:00']]. Giorno chiuso: []
@@ -124,23 +124,25 @@ window.SITO = {
       testo: "Per chi lavora in zona e per chi passa dalla stazione: primi, secondi e contorni, serviti senza perdere tempo. Scegli cosa vuoi e mandaci l'ordine su WhatsApp.",
       nota: 'Il menù del pranzo cambia ogni giorno: questi sono i piatti che prepariamo più spesso. La disponibilità varia in base al giorno: chiedi al banco o scrivici su WhatsApp.', // con i piatti di riserva
       notaPannello: 'Primi e secondi cambiano ogni due settimane: qui trovi quelli disponibili adesso.',      // con i piatti del pannello
+      // titoli dei tre gruppi di riserva (con il pannello valgono i nomi dei gruppi scritti lì)
       primi: 'Primi',
       secondi: 'Secondi',
       contorni: 'Contorni',
       fotoNota: 'Foto indicative',   // compare solo se si vedono foto del sito
       bottone: 'Prenota il pranzo su WhatsApp',
-      // ordini online (solo se attivi nel pannello)
-      ordiniAperti: "Scegli i piatti e l'orario in cui passi: ordina almeno 30 minuti prima.",
+      // prenotazione online (solo se gli ordini sono attivi nel pannello) — TESTO DI ESEMPIO DA CONFERMARE
+      scegliPiatti: 'Scegli i piatti',   // pulsante in alto quando la prenotazione è aperta
+      ordiniAperti: 'Tocca i piatti che vuoi, poi scegli orario e numero di persone. Prenota almeno 30 minuti prima.',
       ordiniChiusi: 'Per oggi gli ordini online sono chiusi: scrivici su WhatsApp.',
       offerta: 'Menù pranzo: primo + secondo + caffè',
       offertaVoce: 'Menù pranzo: {primo} + {secondo} + caffè',   // come compare nell'ordine
       offertaBottone: 'Scegli',
       offertaAggiungi: "Aggiungi all'ordine",
-      barra: 'Il tuo ordine',
+      barra: 'La tua prenotazione',
       continua: 'Continua',
-      riepilogo: 'Il tuo ordine',
+      riepilogo: 'Riepilogo della prenotazione',
       privacyOrdine: 'I tuoi dati non vengono salvati dal sito: servono solo a scrivere il messaggio WhatsApp.',
-      invia: "Invia l'ordine su WhatsApp",
+      invia: 'Invia la prenotazione su WhatsApp',
     },
     aperitivo: { // TESTO DI ESEMPIO DA CONFERMARE
       parola: 'Aperitivo',

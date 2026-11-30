@@ -458,16 +458,30 @@ button.piatti__foto { cursor: zoom-in; -webkit-tap-highlight-color: transparent;
 .piatti__prezzo { flex: none; font: 600 16px/1.2 var(--f-testo); font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap; }
 @media (hover: hover) { .piatti__i:hover .piatti__foto img { transform: scale(1.06); } }
 .piatti__nota { font-size: 13.5px; color: var(--testo-2); }
-/* con gli ordini aperti: telefono → nome e prezzo sopra, quantità sotto a destra; dal tablet tutto su una riga */
-.piatti__i--ordina { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; grid-template-areas: "foto nome prezzo" "foto qta qta"; column-gap: 16px; row-gap: 4px; }
-.piatti__i--ordina .piatti__foto { grid-area: foto; }
-.piatti__i--ordina .piatti__nome { grid-area: nome; }
-.piatti__i--ordina .piatti__prezzo { grid-area: prezzo; }
-.piatti__i--ordina .qta { grid-area: qta; justify-self: end; }
+/* prenotazione aperta: tutta la riga (tranne la foto) è un pulsante; scelta = sfondo d'accento, spunta e "− 1 +" */
+.piatti__i--ordina { display: grid; grid-template-columns: 88px minmax(0, 1fr); grid-template-areas: "foto scegli" ". qta"; column-gap: 14px; padding: 12px 10px; }
+.piatti__i--ordina .piatti__foto { grid-area: foto; align-self: center; }
+.piatti__scegli { grid-area: scegli; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; text-align: left; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.piatti__scegli .piatti__nome { flex: 1 1 auto; }
+.piatti__spunta { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--testo); box-shadow: inset 0 0 0 1px var(--linea-forte); }
+.piatti__spunta svg { grid-area: 1 / 1; width: 14px; height: 14px; }
+.piatti__spunta .spunta, .is-scelto .piatti__spunta svg:not(.spunta) { display: none; }
+.is-scelto .piatti__spunta .spunta { display: block; }
+.piatti__i--ordina.is-scelto { background: rgba(199, 71, 46, .07); box-shadow: inset 2px 0 0 var(--rosso); }
+.is-scelto .piatti__spunta { background: var(--rosso); color: #FFFFFF; box-shadow: none; }
+@media (hover: hover) { .piatti__i--ordina:not(.is-scelto) .piatti__scegli:hover .piatti__spunta { background: var(--velo); } }
+.piatti__i--ordina .qta { grid-area: qta; justify-self: end; margin-top: 6px; }
+.piatti__i--ordina:not(.is-scelto) .qta { display: none; }
 @media (min-width: 768px) {
-  .piatti__i--ordina { grid-template-columns: 88px minmax(0, 1fr) auto auto; grid-template-areas: "foto nome prezzo qta"; column-gap: 20px; }
+  .piatti__i--ordina { grid-template-columns: 88px minmax(0, 1fr) auto; grid-template-areas: "foto scegli qta"; column-gap: 18px; }
+  .piatti__i--ordina .qta { margin-top: 0; }
+  /* lo spazio del selettore resta anche quando la riga non è scelta: i prezzi restano in colonna */
+  .piatti__i--ordina:not(.is-scelto) .qta { display: inline-flex; visibility: hidden; }
 }
-.piatti__i.is-scelto .piatti__nome { color: var(--testo); }
+/* lente sulla foto: si apre grande */
+button.piatti__foto { position: relative; }
+.piatti__lente { position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(21, 18, 15, .62); color: #FFFFFF; pointer-events: none; }
+.piatti__lente svg { width: 13px; height: 13px; }
 
 /* selettore quantità "− 0 +": tasti da 44px */
 .qta { display: inline-flex; align-items: center; gap: 2px; }
@@ -517,9 +531,9 @@ button.piatti__foto { cursor: zoom-in; -webkit-tap-highlight-color: transparent;
   .pranzo__piatti { grid-template-columns: 1fr 1fr; column-gap: clamp(48px, 6vw, 110px); row-gap: 22px; }
   .pranzo__extra { grid-column: 1 / -1; margin-bottom: 18px; }
   .piatti__nota { grid-column: 1 / -1; }
-  .piatti__i--ordina { grid-template-columns: 104px minmax(0, 1fr) auto auto; }
   .piatti__foto { width: 104px; }
   .piatti__i { gap: 24px; padding: 14px 0; }
+  .piatti__i.piatti__i--ordina { grid-template-columns: 104px minmax(0, 1fr) auto; column-gap: 20px; padding: 14px 12px; }
 }
 
 /* Caroselli (telefono) → griglie (computer) */

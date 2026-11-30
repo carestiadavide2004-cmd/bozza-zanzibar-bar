@@ -13,3 +13,18 @@
 - Prezzi grandi (offerta, totale) in Manrope: in Bodoni la virgola sul telefono sembrava un punto.
 - Il modulo dell'offerta usa due menu a tendina (Primo, Secondo): con 15–20 primi è più compatto di tanti pulsanti.
 - Se gli orari finiscono con un ordine nella barra, la barra sparisce e l'elenco perde i selettori; il riepilogo aperto mostra "ordini chiusi" con il pulsante WhatsApp.
+
+# Decisioni — Prenotazione più semplice e gruppi (30/11/2026, sera)
+
+- La riga del piatto è un pulsante con aria-pressed: un tocco la sceglie (quantità 1), un altro tocco la toglie
+  (come ogni interruttore); anche "−" fino a 0 la toglie, e il focus torna sulla riga.
+- Il selettore "− 1 +" è sempre nel codice ma si vede solo sulle righe scelte; dal tablet in su il suo spazio resta
+  riservato (invisibile) così i prezzi restano in colonna.
+- Cerchio a destra della riga: "+" quando non è scelta, spunta rossa quando è scelta.
+- Lente sulla foto anche nella sezione di riserva: è la stessa foto cliccabile, l'icona la rende evidente.
+- I gruppi si leggono solo DOPO aver trovato piatti disponibili (insieme alle foto piccole): con i piatti tutti spenti
+  nessuna richiesta in più. Se lunchGroups non è leggibile (regole non ancora pubblicate) valgono Primi, Secondi,
+  Contorni; un piatto in un gruppo sconosciuto non compare.
+- Le colonne dei gruppi le scrive main.js (anche quelle di riserva, con i titoli di config.js).
+- L'offerta resta com'era, testi compresi ("Aggiungi all'ordine"): cambia solo il messaggio WhatsApp.
+- Messaggio: "Oggi alle 13:15", ma "Oggi all'11:30".
