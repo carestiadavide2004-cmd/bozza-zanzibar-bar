@@ -4,7 +4,7 @@
 - [x] 1. Pausa pranzo: lettura dal database solo vicino alla sezione, gruppi, prezzi, foto nella lightbox
 - [x] 1. Ordini online: quantità, offerta, barra dell'ordine, riepilogo, messaggio WhatsApp
 - [x] 1. Testi in config.js → testi.pranzo
-- [ ] 2. Dati vuoti nel footer e in privacy.html (online, 390/768/1440)
-- [ ] 3. Privacy: ordine del pranzo, Firebase, data
+- [x] 2. Dati vuoti nel footer e in privacy.html: controllati online a 390/768/1440, niente da nascondere
+- [x] 3. Privacy: ordine del pranzo, Firebase, data 30 novembre 2026
 - [ ] Controlli Playwright con risposte finte + lettura vera
 - [ ] Push e verifica online

@@ -69,7 +69,7 @@ window.SITO = {
     piva: '00000000000',                                             // DA CONFERMARE
     sedeLegale: "Via Esempio 1, 65029 Torre de' Passeri (PE)",       // DA CONFERMARE
     emailPrivacy: 'privacy@esempio.it',                              // DA CONFERMARE
-    aggiornamentoPrivacy: '24 novembre 2026',
+    aggiornamentoPrivacy: '30 novembre 2026',
   },
 
   // Pausa pranzo dal pannello del menù (menu.zanzibartorre.com/admin → Sito bar).
