@@ -6,5 +6,5 @@
 - [x] 1. Testi in config.js → testi.pranzo
 - [x] 2. Dati vuoti nel footer e in privacy.html: controllati online a 390/768/1440, niente da nascondere
 - [x] 3. Privacy: ordine del pranzo, Firebase, data 30 novembre 2026
-- [ ] Controlli Playwright con risposte finte + lettura vera
+- [x] Controlli Playwright con risposte finte + lettura vera (390/768/1440, nessun errore, nessuno scorrimento laterale)
 - [ ] Push e verifica online
